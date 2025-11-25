@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AHU Condition Assessment</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #059669; /* Emerald-600 */
+            --success-color: #10B981;
+            --muted-color: #9ca3af; /* Gray-400 */
+            --warning-color: #f59e0b; /* Amber-500 */
+            --danger-color: #ef4444; /* Red-500 */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdf4;
+        }
+        .main-card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .task-item {
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .task-item:hover {
+            background-color: #ecfdf5; /* Emerald-50 */
+        }
+        .task-completed {
+            background-color: #d1fae5; /* Green-100 */
+            text-decoration: line-through;
+            color: var(--muted-color);
+        }
+        .task-completed .check-box {
+            border-color: var(--success-color);
+            background-color: var(--success-color);
+        }
+        .check-box {
+            width: 1.5rem;
+            height: 1.5rem;
+            border: 2px solid #a7f3d0;
+            border-radius: 0.25rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .category-header {
+            border-left: 5px solid var(--primary-color);
+        }
+        .details-panel {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+            padding-top: 0;
+        }
+        .details-panel.active {
+            max-height: 500px; /* Arbitrarily large enough value */
+            padding-top: 1rem;
+        }
+        textarea:focus {
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.5);
+            border-color: var(--primary-color);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex items-start justify-center">
+
+    <div class="w-full max-w-5xl bg-white rounded-xl main-card p-6 md:p-10">
+
+        <!-- Header -->
+        <header class="mb-6 border-b pb-4">
+            <h1 class="text-3xl font-bold text-gray-800 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mr-3 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                </svg>
+                AHU Condition Assessment
+            </h1>
+            <p class="text-gray-500 mt-1">Comprehensive checklist to assess unit condition and safety.</p>
+             <div id="auth-info" class="text-xs text-gray-400 mt-2">
+                Loading authentication...
+            </div>
+        </header>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="text-center p-8">
+            <svg class="animate-spin h-8 w-8 text-green-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-2 text-green-600">Initializing database and authentication...</p>
+        </div>
+
+
+        <!-- Maintenance Checklist -->
+        <div id="checklist-container" class="hidden space-y-6">
+            <!-- Tasks will be grouped and injected here -->
+        </div>
+
+        <!-- Reset Button -->
+        <div class="mt-8 pt-4 border-t flex justify-end">
+            <button id="reset-btn"
+                    class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg transition duration-150 ease-in-out shadow-lg"
+                    onclick="showConfirmationModal()">
+                Reset Checklist
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmation-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl p-6 w-full max-w-sm">
+            <h3 class="text-xl font-bold mb-4">Confirm Reset</h3>
+            <p class="text-gray-700 mb-6">Are you sure you want to reset the completion status of all AHU maintenance tasks?</p>
+            <div class="flex justify-end space-x-3">
+                <button onclick="hideConfirmationModal()" class="px-4 py-2 text-gray-600 border rounded-md hover:bg-gray-100">
+                    Cancel
+                </button>
+                    <button onclick="resetTasks()" class="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600">
+                    Confirm Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global Firebase and App Variables
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-ahu-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db;
+        let auth;
+        let userId = 'anonymous';
+        let isAuthReady = false;
+        let checklistRef;
+        let currentTasksData = {}; // NEW: Global cache for real-time data
+
+        const AHU_MAINTENANCE_TASKS = [
+            // --- 1. Safety and Isolation (Pre-Power) ---
+            { id: 'sa1', category: '1. Safety & Isolation', task: 'Verify electrical isolation (LOTO) is secure and check for signs of unauthorized tamper.', freq: 'S' },
+            { id: 'sa2', category: '1. Safety & Isolation', task: 'Check all access panels for secure closure and verify internal lighting functionality.', freq: 'S' },
+            { id: 'sa3', category: '1. Safety & Isolation', task: 'Confirm all fire/smoke dampers and interlocks are accessible and manually operable.', freq: 'S' },
+            { id: 'sa4', category: '1. Safety & Isolation', task: 'Verify condensate drain pipework is clear and accessible; check for debris/pests.', freq: 'S' },
+
+            // --- 2. Physical Integrity & Condition Assessment ---
+            { id: 'c1', category: '2. Physical Integrity & Condition', task: 'Assess casing integrity: check for corrosion, water ingress, and panel deformation.', freq: 'C' },
+            { id: 'c2', category: '2. Physical Integrity & Condition', task: 'Inspect anti-vibration mounts for fans, motors, and casing; check for perished rubber or seizure.', freq: 'C' },
+            { id: 'c3', category: '2. Physical Integrity & Condition', task: 'Inspect all internal liners and insulation for signs of damage, mould, or breakdown.', freq: 'C' },
+            { id: 'c4', category: '2. Physical Integrity & Condition', task: 'Check door seals and gaskets for compression set or damage; replace if integrity is compromised.', freq: 'C' },
+
+            // --- 3. Mechanical & Fluid System Checks ---
+            { id: 'm1', category: '3. Mechanical & Fluid Systems', task: 'Inspect and clean all coils (heating/cooling); flush water coils if fouling is suspected from dormancy.', freq: 'M' },
+            { id: 'm2', category: '3. Mechanical & Fluid Systems', task: 'Remove and replace all air filters (pre, bag, HEPA); filters MUST be replaced after 2 years.', freq: 'M' },
+            { id: 'm3', category: '3. Mechanical & Fluid Systems', task: 'Check drive belts for cracks, wear, and proper tension; measure pulley alignment.', freq: 'M' },
+            { id: 'm4', category: '3. Mechanical & Fluid Systems', task: 'Check and manually lubricate all motor, fan, and damper actuator bearings.', freq: 'M' },
+            { id: 'm5', category: '3. Mechanical & Fluid Systems', task: 'Vent air from water coils and purge system to ensure correct flow is established (check valves).', freq: 'M' },
+
+            // --- 4. Electrical and Control System Checks ---
+            { id: 'e1', category: '4. Electrical & Control Systems', task: 'Perform visual check of control panel wiring, terminals, and contactors for corrosion/pests.', freq: 'E' },
+            { id: 'e2', category: '4. Electrical & Control Systems', task: 'Check motor winding insulation resistance (Megger test) before initial power application.', freq: 'E' },
+            { id: 'e3', category: '4. Electrical & Control Systems', task: 'Verify operation of safety devices (freezestats, high-limit stats, thermal overloads) with simulated inputs.', freq: 'E' },
+            { id: 'e4', category: '4. Electrical & Control Systems', task: 'Power up control panel (excluding fan/motor) and check PLC/BMS communication and battery backup.', freq: 'E' },
+
+            // --- 5. Functional Testing & Final Assessment ---
+            { id: 'f1', category: '5. Functional & Start-up', task: 'Perform motor bump test (short duration) to confirm correct direction of rotation.', freq: 'F' },
+            { id: 'f2', category: '5. Functional & Start-up', task: 'Run AHU at low speed: monitor vibration, noise, and bearing temperatures.', freq: 'F' },
+            { id: 'f3', category: '5. Functional & Start-up', task: 'Test full modulation of all control dampers and control valves.', freq: 'F' },
+            { id: 'f4', category: '5. Functional & Start-up', task: 'Measure final supply and return airflow/pressure readings for condition baseline.', freq: 'F' },
+            { id: 'f5', category: '5. Functional & Start-up', task: 'Final report completion: Document all defects found and recommended remedial actions.', freq: 'F' },
+        ];
+
+        // Helper function for photo status logic
+        const getPhotoStatusNext = (currentStatus) => {
+            if (currentStatus === 'none') return 'added'; // User clicks to add a photo
+            if (currentStatus === 'added') return 'none'; // User removes the photo status
+            if (currentStatus === 'required') return 'added'; // User clicks to fulfill the required photo
+            return 'none';
+        }
+
+        // --- Firebase Setup and Authentication ---
+        if (Object.keys(firebaseConfig).length > 0) {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    userId = user.uid;
+                } else {
+                    // Sign in anonymously if no token is available
+                    try {
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                            userId = auth.currentUser.uid;
+                        } else {
+                            const anonUser = await signInAnonymously(auth);
+                            userId = anonUser.user.uid;
+                        }
+                    } catch (error) {
+                        console.error("Firebase Auth Error:", error);
+                    }
+                }
+
+                // Update the AHU ID display
+                document.getElementById('auth-info').textContent = `AHU ID: ${userId}`;
+                isAuthReady = true;
+                if (db && userId) {
+                    initChecklistListener();
+                }
+            });
+        } else {
+             // Fallback for environments without Firebase config
+            console.warn("Firebase config not found. Running in read-only/simulated mode.");
+            isAuthReady = true;
+            document.getElementById('auth-info').textContent = 'AHU ID: Simulated';
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('checklist-container').classList.remove('hidden');
+            renderTasks({}); // Render unchecked list
+        }
+
+        // --- Core Logic ---
+        function getChecklistDocumentPath(uid) {
+            // Path: /artifacts/{appId}/users/{userId}/ahu_maintenance/tasks
+            return `artifacts/${appId}/users/${uid}/ahu_maintenance/tasks`;
+        }
+
+        function initChecklistListener() {
+            // Document reference for the user's checklist
+            const docPath = getChecklistDocumentPath(userId);
+            checklistRef = doc(db, docPath);
+
+            onSnapshot(checklistRef, (docSnap) => {
+                const tasksData = docSnap.exists() ? docSnap.data() : {};
+                currentTasksData = tasksData; // NEW: Update global cache on every snapshot
+                renderTasks(tasksData);
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('checklist-container').classList.remove('hidden');
+            }, (error) => {
+                console.error("Error listening to Firestore:", error);
+                document.getElementById('loading').innerHTML = `<p class="text-red-500">Error loading data: ${error.message}</p>`;
+            });
+        }
+
+        async function updateTaskData(taskId, updatedFields) {
+            if (!isAuthReady || !db) return;
+
+            const updateData = {};
+            const taskKey = taskId;
+
+            // Merge new data with existing structure
+            updateData[taskKey] = {
+                ...(currentTasksData[taskId] || { completed: false, completed_date: null, notes: '', photo_status: 'none' }),
+                ...updatedFields
+            };
+            
+            // Handle date updates explicitly
+            if (updateData[taskKey].completed && !updateData[taskKey].completed_date) {
+                updateData[taskKey].completed_date = new Date().toISOString();
+            } else if (!updateData[taskKey].completed) {
+                updateData[taskKey].completed_date = null;
+            }
+
+            try {
+                 // Only send the specific task update, merged with the whole document
+                 await setDoc(checklistRef, updateData, { merge: true });
+            } catch (error) {
+                console.error("Error updating task status:", error);
+            }
+        }
+
+        async function resetTasks() {
+            hideConfirmationModal();
+            if (!isAuthReady || !db) return;
+
+            const resetData = {};
+            AHU_MAINTENANCE_TASKS.forEach(task => {
+                resetData[task.id] = {
+                    completed: false,
+                    completed_date: null,
+                    notes: '',
+                    photo_status: 'none'
+                };
+            });
+
+            try {
+                await setDoc(checklistRef, resetData, { overwrite: true });
+            } catch (error) {
+                console.error("Error resetting checklist:", error);
+            }
+        }
+
+        function renderTasks(tasksData) {
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = '';
+            
+            const groupedTasks = AHU_MAINTENANCE_TASKS.reduce((acc, task) => {
+                acc[task.category] = acc[task.category] || [];
+                acc[task.category].push(task);
+                return acc;
+            }, {});
+
+            for (const category in groupedTasks) {
+                const categoryElement = document.createElement('div');
+                categoryElement.className = 'mb-6';
+                
+                categoryElement.innerHTML = `
+                    <h2 class="category-header text-xl font-bold px-3 py-1 mb-3 bg-green-100 text-green-700 rounded-tr-lg">${category}</h2>
+                    <div class="space-y-2"></div>
+                `;
+                const tasksList = categoryElement.querySelector('div.space-y-2');
+
+                groupedTasks[category].forEach(task => {
+                    const status = tasksData[task.id] || { completed: false, completed_date: null, notes: '', photo_status: 'none' };
+                    const isCompleted = status.completed;
+                    const notes = status.notes || '';
+                    const photoStatus = status.photo_status || 'none';
+                    const completedDate = status.completed_date ? new Date(status.completed_date).toLocaleDateString() : '';
+
+                    const taskWrapper = document.createElement('div');
+                    taskWrapper.className = `border border-gray-200 rounded-md overflow-hidden`;
+
+                    const taskElement = document.createElement('div');
+                    taskElement.className = `task-item p-3 flex items-start justify-between ${isCompleted ? 'task-completed' : 'text-gray-800'}`;
+                    taskElement.dataset.taskId = task.id;
+
+                    const taskDescriptionHtml = `<span class="text-base">${task.task.replace(/\\Delta P/g, '$\Delta P$').replace(/Megger test/g, 'Megger test')}</span>`;
+
+                    taskElement.innerHTML = `
+                        <div class="flex items-start space-x-3 flex-grow">
+                            <div class="check-box mt-0.5" id="check-${task.id}">
+                                ${isCompleted ? `<svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>` : ''}
+                            </div>
+                            <div class="flex flex-col flex-grow">
+                                ${taskDescriptionHtml}
+                                ${isCompleted ? `<span class="text-xs text-green-600 mt-1">Completed: ${completedDate}</span>` : ''}
+                            </div>
+                        </div>
+                        <!-- Arrow icon for details toggle -->
+                        <div class="flex items-center ml-4 text-gray-400 transform transition duration-200" id="arrow-${task.id}">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                             </svg>
+                        </div>
+                    `;
+
+                    // Details Panel
+                    const detailsPanel = document.createElement('div');
+                    detailsPanel.className = `details-panel bg-gray-50 p-4 border-t border-gray-200`;
+                    detailsPanel.id = `details-${task.id}`;
+
+                    const getPhotoButtonStyle = (currentStatus) => {
+                        if (currentStatus === 'added') return 'bg-yellow-500 hover:bg-yellow-600';
+                        if (currentStatus === 'required') return 'bg-red-500 hover:bg-red-600';
+                        return 'bg-gray-400 hover:bg-gray-500';
+                    }
+                    const getPhotoButtonText = (currentStatus) => {
+                        if (currentStatus === 'added') return 'Photo Added';
+                        if (currentStatus === 'required') return 'Photo Needed';
+                        return 'Add Photo (Optional)';
+                    }
+                    
+                    detailsPanel.innerHTML = `
+                        <div class="space-y-4">
+                            <!-- Comment Box -->
+                            <div>
+                                <label for="notes-${task.id}" class="block text-sm font-medium text-gray-700 mb-1">Observation Notes / Defects Found:</label>
+                                <textarea id="notes-${task.id}" rows="3" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm resize-none focus:ring-2 focus:ring-green-500 sm:text-sm" placeholder="Enter condition assessment notes, readings, or defects here.">${notes}</textarea>
+                            </div>
+
+                            <!-- Photo Status (Simulated Upload) -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Photo Documentation Status:</label>
+                                <button id="photo-btn-${task.id}"
+                                        class="text-white font-semibold py-2 px-4 rounded-lg transition duration-150 ease-in-out shadow-md text-sm ${getPhotoButtonStyle(photoStatus)}">
+                                    ${getPhotoButtonText(photoStatus)}
+                                </button>
+                                <span class="text-xs text-gray-500 ml-3">Click to toggle status (None &rarr; Added &rarr; None).</span>
+                            </div>
+                        </div>
+                    `;
+
+                    // Toggle details panel visibility
+                    taskElement.addEventListener('click', (e) => {
+                        // Prevent opening details when clicking the checkbox/check-box area
+                        if (e.target.closest(`#check-${task.id}`)) {
+                             // This click is handled by the toggle completion listener below
+                             return;
+                        }
+                        detailsPanel.classList.toggle('active');
+                        document.getElementById(`arrow-${task.id}`).classList.toggle('rotate-180');
+                    });
+                    
+                    // Toggle completion status on check-box click
+                    const checkElement = taskElement.querySelector(`#check-${task.id}`);
+                    if (checkElement) {
+                        checkElement.addEventListener('click', (e) => {
+                            const taskId = task.id;
+                            const currentState = currentTasksData[taskId] || { completed: false };
+                            const newStatus = !currentState.completed; // Read state from global cache
+                            
+                            updateTaskData(taskId, { completed: newStatus });
+                            e.stopPropagation(); // Prevent the click from bubbling up and opening the details panel
+                        });
+                    }
+
+                    // Save notes on blur
+                    const notesElement = detailsPanel.querySelector(`#notes-${task.id}`);
+                    if (notesElement) {
+                        notesElement.addEventListener('blur', (e) => {
+                            updateTaskData(task.id, { notes: e.target.value });
+                        });
+                    }
+
+                    // Handle photo status toggle
+                    const photoBtnElement = detailsPanel.querySelector(`#photo-btn-${task.id}`);
+                    if (photoBtnElement) {
+                        photoBtnElement.addEventListener('click', (e) => {
+                            const taskId = task.id;
+                            const currentState = currentTasksData[taskId] || { photo_status: 'none' };
+                            const currentPhotoStatus = currentState.photo_status || 'none';
+                            
+                            const newPhotoStatus = getPhotoStatusNext(currentPhotoStatus); // Read state from global cache
+                            updateTaskData(taskId, { photo_status: newPhotoStatus });
+                        });
+                    }
+
+
+                    taskWrapper.appendChild(taskElement);
+                    taskWrapper.appendChild(detailsPanel);
+                    tasksList.appendChild(taskWrapper);
+                });
+                container.appendChild(categoryElement);
+            }
+        }
+
+        // --- Modal Control ---
+        function showConfirmationModal() {
+            document.getElementById('confirmation-modal').classList.remove('hidden');
+            document.getElementById('confirmation-modal').classList.add('flex');
+        }
+
+        function hideConfirmationModal() {
+            document.getElementById('confirmation-modal').classList.add('hidden');
+            document.getElementById('confirmation-modal').classList.remove('flex');
+        }
+
+        window.showConfirmationModal = showConfirmationModal;
+        window.hideConfirmationModal = hideConfirmationModal;
+        window.resetTasks = resetTasks;
+
+    </script>
+</body>
+</html>
